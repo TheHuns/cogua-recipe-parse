@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FaultId } from "@/constants/faults";
 import { MAX_ATTEMPTS, MIN_REQUEST_TIME_MS, RETRY_DELAYS_MS, RUN_TIME_LIMIT_MS } from "@/constants/pipeline";
 import { createDb, type Db } from "@/db/client";
 import { startLocalDatabase } from "@/db/local";
@@ -81,12 +82,15 @@ describe("runRecipe", () => {
   });
 
   /** Gives the results in order, then repeats the last one. */
-  async function run(results: LlmResult | LlmResult[], { text = TEXT, timeLimitMs = RUN_TIME_LIMIT_MS } = {}) {
+  async function run(
+    results: LlmResult | LlmResult[],
+    { text = TEXT, timeLimitMs = RUN_TIME_LIMIT_MS, fault }: { text?: string; timeLimitMs?: number; fault?: FaultId } = {},
+  ) {
     const queue = [results].flat();
     const complete = vi.fn<LlmClient["complete"]>(async () => (queue.length > 1 ? queue.shift()! : queue[0]));
     const onStep = vi.fn();
     const outcome = await runRecipe(
-      { visitorId: VISITOR, label: "Eggs", text, model: "claude-opus-5-6", deadline: Date.now() + timeLimitMs },
+      { visitorId: VISITOR, label: "Eggs", text, model: "claude-opus-5-6", deadline: Date.now() + timeLimitMs, fault },
       { llm: { complete }, store, onStep },
     );
     const saved = await store.getRun(VISITOR, outcome.run.id);
@@ -213,6 +217,72 @@ describe("runRecipe", () => {
 
     expect(saved?.reviewReasons).toEqual([PROVIDER_ERROR, OUT_OF_TIME]);
     expect(saved?.steps).toHaveLength(1);
+  });
+
+  // The fake model always answers correctly here, so every failure comes from the injected fault.
+  describe("with an injected fault", () => {
+    it.each<[FaultId, string]>([
+      ["bad_json", "not valid JSON"],
+      ["schema_drift", "ingredients: "],
+      ["bad_values", "recommended amount 9999 is not in the quote"],
+    ])("repairs %s", async (fault, error) => {
+      const { saved, complete } = await run(GOOD, { fault });
+      const errors = [expect.stringContaining(error)];
+
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(saved).toMatchObject({
+        status: "done",
+        injectedFault: fault,
+        totalCostUsd: COST_USD * 2,
+        recipe: { data: eggs },
+      });
+      expect(saved?.steps).toMatchObject([
+        { kind: "extract", attempt: 1, injected: true, outcome: "passed" },
+        { kind: "check", attempt: 1, injected: false, outcome: "failed", errors },
+        { kind: "repair", attempt: 2, injected: false, outcome: "passed" },
+        { kind: "check", attempt: 2, injected: false, outcome: "passed", fixes: errors },
+        { kind: "audit", attempt: 2, injected: false, outcome: "passed" },
+      ]);
+    });
+
+    it("resends after provider_error without using up a repair", async () => {
+      const { saved, complete } = await run(GOOD, { fault: "provider_error" });
+
+      expect(complete).toHaveBeenCalledOnce();
+      expect(saved).toMatchObject({
+        status: "done",
+        injectedFault: "provider_error",
+        totalCostUsd: COST_USD,
+        recipe: { data: eggs },
+      });
+      expect(saved?.steps).toMatchObject([
+        { kind: "extract", attempt: 1, injected: true, outcome: "failed", errors: [expect.stringContaining("529")] },
+        { kind: "retry", attempt: 1, injected: false, outcome: "passed" },
+        { kind: "check", attempt: 1, injected: false, outcome: "passed" },
+        { kind: "audit", attempt: 1, injected: false, outcome: "passed" },
+      ]);
+    });
+
+    it("stops always_fail for review after the last attempt and saves no recipe", async () => {
+      const { saved, complete } = await run(GOOD, { fault: "always_fail" });
+
+      expect(complete).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+      expect(saved).toMatchObject({
+        status: "needs_review",
+        injectedFault: "always_fail",
+        reviewReasons: [expect.stringContaining("9999")],
+        totalCostUsd: COST_USD * MAX_ATTEMPTS,
+        recipe: null,
+      });
+      expect(saved?.steps.map(({ kind, injected, outcome }) => [kind, injected, outcome])).toEqual([
+        ["extract", true, "passed"],
+        ["check", false, "failed"],
+        ["repair", true, "passed"],
+        ["check", false, "failed"],
+        ["repair", true, "passed"],
+        ["check", false, "failed"],
+      ]);
+    });
   });
 });
 
