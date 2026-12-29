@@ -1,13 +1,12 @@
 import type { ModelId } from "@/constants/models";
-import { FIRST_ATTEMPT } from "@/constants/pipeline";
-import type { NewStep, Run, RunStore, Step } from "@/db/run-store";
-import type { LlmClient } from "@/llm/client";
+import { FIRST_ATTEMPT, MAX_ATTEMPTS } from "@/constants/pipeline";
+import type { Run, RunStore, Step } from "@/db/run-store";
+import type { LlmClient, LlmResponse } from "@/llm/client";
 import { auditRecipe } from "@/pipeline/audit";
-import { checkResponse } from "@/pipeline/check";
-import { buildExtractPrompt, SYSTEM_PROMPT } from "@/pipeline/prompts";
+import { checkResponse, findFixes } from "@/pipeline/check";
+import { buildExtractPrompt, buildRepairPrompt } from "@/pipeline/prompts";
+import { requestAnswer, type LogStep, type ModelRequest } from "@/pipeline/request";
 import type { Recipe } from "@/pipeline/schema";
-
-const MIN_TIMEOUT_MS = 1;
 
 export type RunInput = {
   visitorId: string;
@@ -28,49 +27,58 @@ export type RunDependencies = {
 /** `recipe` is null when the model's answer never passed the checks. */
 export type RunOutcome = { run: Run; recipe: Recipe | null };
 
-type LogStep = (step: NewStep) => Promise<void>;
+type ExtractionResult = { ok: true; recipe: Recipe; attempt: number } | { ok: false; errors: string[] };
 
 const elapsedSince = (startedAt: number) => Math.round(performance.now() - startedAt);
 
-async function extract({ text, model, deadline }: RunInput, llm: LlmClient, logStep: LogStep) {
-  const prompt = buildExtractPrompt(text);
-  const timeoutMs = Math.max(deadline - Date.now(), MIN_TIMEOUT_MS);
-  const result = await llm.complete({ model, system: SYSTEM_PROMPT, prompt, timeoutMs });
-
-  const step = {
-    attempt: FIRST_ATTEMPT,
-    kind: "extract",
-    prompt: `${SYSTEM_PROMPT}\n\n${prompt}`,
-    durationMs: result.durationMs,
-  } as const;
-  if (!result.ok) {
-    await logStep({ ...step, outcome: "failed", errors: [result.error] });
-    return result;
-  }
-
-  const { text: rawResponse, tokensIn, tokensOut, costUsd } = result;
-  await logStep({ ...step, outcome: "passed", rawResponse, tokensIn, tokensOut, costUsd });
-  return result;
-}
-
-async function check(response: Parameters<typeof checkResponse>[0], recipeText: string, logStep: LogStep) {
+async function check(
+  response: LlmResponse,
+  { recipeText, attempt, previousErrors }: { recipeText: string; attempt: number; previousErrors: string[] },
+  logStep: LogStep,
+) {
   const startedAt = performance.now();
   const result = checkResponse(response, recipeText);
   await logStep({
-    attempt: FIRST_ATTEMPT,
+    attempt,
     kind: "check",
     outcome: result.ok ? "passed" : "failed",
     errors: result.ok ? [] : result.errors,
+    fixes: findFixes(previousErrors, result),
     durationMs: elapsedSince(startedAt),
   });
   return result;
 }
 
-async function audit(recipe: Recipe, logStep: LogStep) {
+/** Extracts, then repairs with the exact errors until the answer passes or the attempts run out. */
+async function extractAndRepair(
+  { text, model, deadline }: RunInput,
+  llm: LlmClient,
+  logStep: LogStep,
+): Promise<ExtractionResult> {
+  let kind: ModelRequest["kind"] = "extract";
+  let prompt = buildExtractPrompt(text);
+  let previousErrors: string[] = [];
+
+  for (let attempt = FIRST_ATTEMPT; attempt <= MAX_ATTEMPTS; attempt++) {
+    const response = await requestAnswer({ kind, attempt, prompt, model, deadline }, llm, logStep);
+    if (!response.ok) return { ok: false, errors: [...previousErrors, ...response.errors] };
+
+    const checked = await check(response, { recipeText: text, attempt, previousErrors }, logStep);
+    if (checked.ok) return { ok: true, recipe: checked.recipe, attempt };
+
+    kind = "repair";
+    prompt = buildRepairPrompt(text, response.text, checked.errors);
+    previousErrors = checked.errors;
+  }
+
+  return { ok: false, errors: previousErrors };
+}
+
+async function audit(recipe: Recipe, attempt: number, logStep: LogStep) {
   const startedAt = performance.now();
   const flags = auditRecipe(recipe);
   await logStep({
-    attempt: FIRST_ATTEMPT,
+    attempt,
     kind: "audit",
     outcome: flags.length > 0 ? "flagged" : "passed",
     errors: flags,
@@ -96,14 +104,11 @@ export async function runRecipe(input: RunInput, { llm, store, onStep }: RunDepe
     return { run, recipe: null };
   };
 
-  const response = await extract(input, llm, logStep);
-  if (!response.ok) return stopForReview([response.error]);
+  const extracted = await extractAndRepair(input, llm, logStep);
+  if (!extracted.ok) return stopForReview(extracted.errors);
 
-  const checked = await check(response, text, logStep);
-  if (!checked.ok) return stopForReview(checked.errors);
-
-  const { recipe } = checked;
-  const flags = await audit(recipe, logStep);
+  const { recipe, attempt } = extracted;
+  const flags = await audit(recipe, attempt, logStep);
   const run = await store.finishRun(runId, {
     status: flags.length > 0 ? "needs_review" : "done",
     reviewReasons: flags,

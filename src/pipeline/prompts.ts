@@ -24,3 +24,16 @@ Servings and yield
 title: the recipe's name, without decoration.`;
 
 export const buildExtractPrompt = (recipeText: string) => `<recipe>\n${recipeText}\n</recipe>`;
+
+export const buildRepairPrompt = (recipeText: string, previousAnswer: string, errors: string[]) =>
+  `${buildExtractPrompt(recipeText)}
+
+<previous_answer>
+${previousAnswer}
+</previous_answer>
+
+<errors>
+${errors.map((error) => `- ${error}`).join("\n")}
+</errors>
+
+The previous answer failed the checks listed in <errors>. Return the full corrected recipe. Fix every error using the recipe's own words, and keep everything that was already right. If the recipe doesn't give a value, follow the rules for missing values instead of guessing.`;

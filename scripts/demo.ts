@@ -35,9 +35,10 @@ function formatMeasure({ amount, unit, note }: Measure): string {
   return quantity ? `${quantity} (${note})` : note;
 }
 
-function printStep({ sequence, kind, outcome, errors, tokensIn, tokensOut, costUsd, durationMs }: Step) {
+function printStep({ sequence, kind, outcome, errors, fixes, tokensIn, tokensOut, costUsd, durationMs }: Step) {
   const usage = tokensIn > 0 ? `  ${tokensIn} in / ${tokensOut} out  ${formatCost(costUsd)}` : "";
   console.log(`  ${sequence}. ${kind.padEnd(7)} ${outcome.padEnd(7)} ${durationMs}ms${usage}`);
+  fixes.forEach((fix) => console.log(`       + fixed: ${fix}`));
   errors.forEach((error) => console.log(`       - ${error}`));
 }
 

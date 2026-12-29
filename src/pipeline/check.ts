@@ -4,9 +4,15 @@ import { recipeSchema, type Recipe } from "@/pipeline/schema";
 
 const COMPLETE_STOP_REASON = "end_turn";
 
-export type CheckResult = { ok: true; recipe: Recipe } | { ok: false; errors: string[] };
+/** `reachedRules` is false when the answer was too broken for the rules to run. */
+export type CheckResult =
+  | { ok: true; recipe: Recipe }
+  | { ok: false; errors: string[]; reachedRules: boolean };
 
-const fail = (...errors: string[]): CheckResult => ({ ok: false, errors });
+const fail = (...errors: string[]): CheckResult => ({ ok: false, errors, reachedRules: false });
+
+// Removing one ingredient renumbers the rest, which doesn't fix their errors.
+const withoutIndex = (error: string) => error.replace(/^ingredients\[\d+\]/, "ingredients");
 
 function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
   try {
@@ -32,5 +38,16 @@ export function checkResponse(
   }
 
   const errors = checkRecipe(parsed.data, recipeText);
-  return errors.length > 0 ? fail(...errors) : { ok: true, recipe: parsed.data };
+  return errors.length > 0
+    ? { ok: false, errors, reachedRules: true }
+    : { ok: true, recipe: parsed.data };
+}
+
+/** Which earlier errors a new check proves are gone. Claims nothing if the rules never ran. */
+export function findFixes(previousErrors: string[], result: CheckResult): string[] {
+  if (result.ok) return previousErrors;
+  if (!result.reachedRules) return [];
+
+  const remaining = new Set(result.errors.map(withoutIndex));
+  return previousErrors.filter((error) => !remaining.has(withoutIndex(error)));
 }
