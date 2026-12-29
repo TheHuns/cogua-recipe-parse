@@ -16,6 +16,7 @@
     "db:dev": "tsx scripts/dev-db.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@netlify/database": "2.0.6",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
