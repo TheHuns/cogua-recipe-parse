@@ -2,7 +2,7 @@ import type { LlmResponse } from "@/llm/client";
 import { checkRecipe } from "@/pipeline/rules";
 import { recipeSchema, type Recipe } from "@/pipeline/schema";
 
-const COMPLETE_STOP_REASON = "end_turn";
+export const COMPLETE_STOP_REASON = "end_turn";
 
 /** `reachedRules` is false when the answer was too broken for the rules to run. */
 export type CheckResult =
@@ -14,7 +14,7 @@ const fail = (...errors: string[]): CheckResult => ({ ok: false, errors, reached
 // Removing one ingredient renumbers the rest, which doesn't fix their errors.
 const withoutIndex = (error: string) => error.replace(/^ingredients\[\d+\]/, "ingredients");
 
-function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
+export function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
   try {
     return { ok: true, value: JSON.parse(text) };
   } catch {

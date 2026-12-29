@@ -28,6 +28,8 @@ export type LlmResponse = TokenUsage & {
   stopReason: Anthropic.Message["stop_reason"];
   costUsd: number;
   durationMs: number;
+  /** Set when a fault was injected on purpose, never by the real client. */
+  injected?: boolean;
 };
 
 /** The provider never answered. `error` holds no provider message, so it is safe to log and show. */
@@ -36,6 +38,7 @@ export type LlmFailure = {
   error: string;
   retryable: boolean;
   durationMs: number;
+  injected?: boolean;
 };
 
 export type LlmResult = LlmResponse | LlmFailure;

@@ -33,7 +33,8 @@ async function sendOnce(
   const timeoutMs = Math.min(REQUEST_TIMEOUT_MS, deadline - Date.now());
   const result = await llm.complete({ model, system: SYSTEM_PROMPT, prompt, timeoutMs });
 
-  const step = { attempt, kind, prompt: `${SYSTEM_PROMPT}\n\n${prompt}`, durationMs: result.durationMs };
+  const { durationMs, injected } = result;
+  const step = { attempt, kind, injected, prompt: `${SYSTEM_PROMPT}\n\n${prompt}`, durationMs };
   if (!result.ok) {
     await logStep({ ...step, outcome: "failed", errors: [result.error] });
     return result;

@@ -1,9 +1,11 @@
+import type { FaultId } from "@/constants/faults";
 import type { ModelId } from "@/constants/models";
 import { FIRST_ATTEMPT, MAX_ATTEMPTS } from "@/constants/pipeline";
 import type { Run, RunStore, Step } from "@/db/run-store";
 import type { LlmClient, LlmResponse } from "@/llm/client";
 import { auditRecipe } from "@/pipeline/audit";
 import { checkResponse, findFixes } from "@/pipeline/check";
+import { injectFault } from "@/pipeline/faults";
 import { buildExtractPrompt, buildRepairPrompt } from "@/pipeline/prompts";
 import { requestAnswer, type LogStep, type ModelRequest } from "@/pipeline/request";
 import type { Recipe } from "@/pipeline/schema";
@@ -15,6 +17,8 @@ export type RunInput = {
   model: ModelId;
   /** When the run must stop, in epoch milliseconds. */
   deadline: number;
+  /** Breaks the run on purpose, to show it recovering. */
+  fault?: FaultId;
 };
 
 export type RunDependencies = {
@@ -90,8 +94,14 @@ async function audit(recipe: Recipe, attempt: number, logStep: LogStep) {
 /** Turns one recipe into checked data, saving every step. The routes, CLI and tests all start here. */
 export async function runRecipe(input: RunInput, { llm, store, onStep }: RunDependencies): Promise<RunOutcome> {
   const startedAt = performance.now();
-  const { visitorId, label, text, model } = input;
-  const { id: runId } = await store.createRun({ visitorId, recipeLabel: label, inputText: text, model });
+  const { visitorId, label, text, model, fault } = input;
+  const { id: runId } = await store.createRun({
+    visitorId,
+    recipeLabel: label,
+    inputText: text,
+    model,
+    injectedFault: fault,
+  });
 
   const logStep: LogStep = async (step) => {
     const saved = await store.addStep(runId, step);
@@ -104,7 +114,7 @@ export async function runRecipe(input: RunInput, { llm, store, onStep }: RunDepe
     return { run, recipe: null };
   };
 
-  const extracted = await extractAndRepair(input, llm, logStep);
+  const extracted = await extractAndRepair(input, fault ? injectFault(llm, fault) : llm, logStep);
   if (!extracted.ok) return stopForReview(extracted.errors);
 
   const { recipe, attempt } = extracted;
