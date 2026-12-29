@@ -1,21 +1,20 @@
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-import { DEFAULT_DEMO_FAULT, FAULT_IDS, type FaultId } from "@/constants/faults";
+import { DEFAULT_DEMO_FAULT, FAULT_IDS, INJECTED_LABEL, type FaultId } from "@/constants/faults";
 import { DEFAULT_MODEL, MODEL_IDS, type ModelId } from "@/constants/models";
 import { RUN_TIME_LIMIT_MS } from "@/constants/pipeline";
 import { SAMPLE_RECIPES } from "@/constants/recipes";
 import { createDb } from "@/db/client";
 import { startLocalDatabase } from "@/db/local";
 import { createRunStore, type Run, type Step } from "@/db/run-store";
+import { formatCost, formatMeasure } from "@/format";
 import { getLlmClient } from "@/llm";
 import { runRecipe, type RunDependencies } from "@/pipeline/run-recipe";
-import type { Measure, Recipe } from "@/pipeline/schema";
+import type { Recipe } from "@/pipeline/schema";
 
 const ENV_FILE = ".env";
 const CLI_VISITOR_ID = "cli";
-const COST_DECIMALS = 6;
-const INJECTED_LABEL = "[injected]";
 /** Passes every check when nothing is injected, so any failure comes from the fault. */
 const FAULT_RECIPE = SAMPLE_RECIPES.chili;
 const STATUS_LABELS: Record<Run["status"], string> = {
@@ -26,7 +25,6 @@ const STATUS_LABELS: Record<Run["status"], string> = {
 
 const isModelId = (value: string): value is ModelId => MODEL_IDS.some((id) => id === value);
 const isFaultId = (value: string): value is FaultId => FAULT_IDS.some((id) => id === value);
-const formatCost = (costUsd: number) => `$${costUsd.toFixed(COST_DECIMALS)}`;
 
 const formatLabel = (label: string, fault?: string | null) =>
   fault ? `${label} ${INJECTED_LABEL} ${fault}` : label;
@@ -51,12 +49,6 @@ function readOptions(): { model: ModelId; faults: readonly FaultId[] } {
   });
   const fault = parseFault(values.inject);
   return { model: parseModel(values.model), faults: values["all-faults"] ? FAULT_IDS : [fault] };
-}
-
-function formatMeasure({ amount, unit, note }: Measure): string {
-  const quantity = [amount, unit].filter((part) => part !== null).join(" ");
-  if (!note || note === quantity) return quantity;
-  return quantity ? `${quantity} (${note})` : note;
 }
 
 function printStep({ sequence, kind, injected, outcome, errors, fixes, tokensIn, tokensOut, costUsd, durationMs }: Step) {

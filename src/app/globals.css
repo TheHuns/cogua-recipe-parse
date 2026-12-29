@@ -1,1 +1,63 @@
 @import "tailwindcss";
+@import "../../design/tokens.css";
+
+/* Exposes the design tokens as utilities. The values stay in tokens.css. */
+@theme inline reference {
+  --font-display: var(--font-poppins), var(--font-lato), sans-serif;
+  --font-body: var(--font-lato), "Helvetica Neue", Arial, sans-serif;
+  --font-score: var(--font-big-shoulders), var(--font-lato), sans-serif;
+
+  --text-h1: var(--text-h1);
+  --text-h1--line-height: var(--leading-h1);
+  --text-h2: var(--text-h2);
+  --text-h2--line-height: var(--leading-h2);
+  --text-lede: var(--text-lede);
+  --text-lede--line-height: var(--leading-lede);
+  --text-button: var(--text-button);
+  --text-button--letter-spacing: var(--tracking-button);
+  --text-eyebrow: var(--text-eyebrow);
+  --text-eyebrow--letter-spacing: var(--tracking-eyebrow);
+
+  --color-page: var(--color-page);
+  --color-section-alt: var(--color-section-alt);
+  --color-card: var(--color-card);
+  --color-divider: var(--color-divider);
+  --color-border: var(--color-border);
+  --color-heading: var(--color-heading);
+  --color-body: var(--color-body);
+  --color-muted: var(--color-muted);
+  --color-dark: var(--color-dark);
+  --color-dark-text: var(--color-dark-text);
+  --color-dark-muted: var(--color-dark-muted);
+  --color-dark-eyebrow: var(--color-dark-eyebrow);
+  --color-cta: var(--color-cta);
+  --color-cta-hover: var(--color-cta-hover);
+  --color-cta-pressed: var(--color-cta-pressed);
+  --color-cta-border: var(--color-cta-border);
+  --color-cta-text: var(--color-cta-text);
+  --color-navy: var(--color-navy);
+  --color-blue-silver: var(--color-blue-silver);
+  --color-blue-silver-tint: var(--color-blue-silver-tint);
+  --color-good: var(--color-good);
+  --color-alert: var(--color-alert);
+  --color-warning-tint: var(--color-warning-tint);
+
+  --radius-card: var(--radius);
+  --radius-tag: var(--radius-tag);
+  --container-page: var(--width-container);
+  --container-lede: var(--width-lede);
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-body);
+    line-height: var(--leading-body);
+  }
+
+  :focus-visible {
+    /* Transparent, but visible in high-contrast mode, which removes shadows. */
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}

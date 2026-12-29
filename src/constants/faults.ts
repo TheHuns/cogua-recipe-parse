@@ -5,3 +5,14 @@ export type FaultId = (typeof FAULT_IDS)[number];
 
 /** The fault the demo shows when none is chosen. */
 export const DEFAULT_DEMO_FAULT: FaultId = "schema_drift";
+
+/** Marks everything a fault touched, in the CLI and the UI. */
+export const INJECTED_LABEL = "[injected]";
+
+export const FAULT_LABELS: Record<FaultId, string> = {
+  bad_json: "Cut-off JSON",
+  schema_drift: "Renamed field",
+  provider_error: "Provider overloaded",
+  bad_values: "Wrong amount",
+  always_fail: "Wrong amount every time",
+};
