@@ -24,7 +24,11 @@ const newStep = (overrides: Partial<NewStep> = {}): NewStep => ({
   durationMs: 10,
   ...overrides,
 });
-const recipe = { title: "Pancakes", data: { ingredients: [] }, flags: ["No servings"] };
+const recipe = {
+  title: "Pancakes",
+  data: { title: "Pancakes", ingredients: [], servings: null, yield: null },
+  flags: ["No servings"],
+};
 
 describe("run store", () => {
   let server: Awaited<ReturnType<typeof startLocalDatabase>>;

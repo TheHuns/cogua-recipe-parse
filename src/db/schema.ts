@@ -12,6 +12,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { Recipe } from "@/pipeline/schema";
+
 // Haiku input costs $0.0000001 per token, so costs need more than cents.
 const COST_PRECISION = { precision: 14, scale: 8, mode: "number" } as const;
 
@@ -71,7 +73,7 @@ export const recipes = pgTable("recipes", {
     .unique("recipes_run_unique")
     .references(() => runs.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
-  data: jsonb("data").notNull(),
+  data: jsonb("data").$type<Recipe>().notNull(),
   flags: jsonb("flags").$type<string[]>().notNull().default([]),
   createdAt: createdAt(),
 });
