@@ -1,0 +1,100 @@
+/* Core design tokens from the cogua.pet homepage, captured 2026-12-29.
+   Names are simplified; see design-specs.md for notes. */
+:root {
+  /* Fonts */
+  --font-display: "Poppins", "Lato", "Inter", sans-serif;
+  --font-body: "Lato", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-score: "Big Shoulders Display", "Lato", "Inter", sans-serif;
+  --font-accent: "Newsreader", Georgia, serif;
+
+  /* Type scale */
+  --text-display: clamp(2.375rem, 5.4vw, 4.375rem);
+  --text-h1: clamp(1.875rem, 3.7vw, 3rem);
+  --text-h2: clamp(1.375rem, 2.3vw, 1.8125rem);
+  --text-lede: clamp(1rem, 1.4vw, 1.1875rem);
+  --text-body: 1rem;
+  --text-button: 0.9375rem;
+  --text-eyebrow: 0.7rem;
+  --leading-display: 1.06;
+  --leading-h1: 1.1;
+  --leading-h2: 1.18;
+  --leading-lede: 1.7;
+  --leading-body: 1.65;
+  --tracking-display: -0.025em;
+  --tracking-button: -0.005em;
+  --tracking-eyebrow: 0.14em;
+  --weight-score: 300;
+  --weight-body: 400;
+  --weight-heading: 600;
+  --weight-strong: 700;
+
+  /* Surfaces and borders */
+  --color-page: #E6EAED;
+  --color-section-alt: #DAE0E4;
+  --color-card: #F7F8F9;
+  --color-divider: #D0D7DC;
+  --color-border: #BFC8CF;
+
+  /* Text */
+  --color-heading: #151B20;
+  --color-body: #252D34;
+  --color-muted: #39424A;
+
+  /* Dark sections */
+  --color-dark: #1E252B;
+  --color-dark-raised: #29323A;
+  --color-dark-footer: #151B20;
+  --color-dark-rule: #3A444D;
+  --color-dark-text: #ECEFF1;
+  --color-dark-muted: #B9C3CB;
+  --color-dark-eyebrow: #A9BED0;
+
+  /* CTA */
+  --color-cta: #1CC4B9;
+  --color-cta-hover: #14AFA5;
+  --color-cta-pressed: #109F96;
+  --color-cta-border: #0B807A;
+  --color-cta-text: #0D161B;
+
+  /* Accents and status */
+  --color-navy: #213D55;
+  --color-navy-hover: #2B4E6C;
+  --color-blue-silver: #8EA4B8;
+  --color-blue-silver-tint: #D8E1E8;
+  --color-mint: #B7E2D4;
+  --color-good: #1B5B4B;
+  --color-alert: #722717;
+  --color-warning-tint: #F0E1DC;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --section-padding: clamp(64px, 10vh, 120px);
+
+  /* Layout */
+  --width-container: 1200px;
+  --width-section-head: 760px;
+  --width-lede: 60ch;
+
+  /* Radius, borders, shadow */
+  --radius-tag: 4px;
+  --radius: 6px;
+  --radius-panel: 18px;
+  --radius-round: 50%;
+  --border-width: 1px;
+  --border-width-outline: 1.5px;
+  --shadow-card: none;
+  --focus-ring: 0 0 0 2px #E6EAED, 0 0 0 4px #0B807A;
+
+  /* Motion */
+  --ease: cubic-bezier(.22, .84, .32, 1);
+  --duration-fast: 0.2s;
+  --duration-base: 0.35s;
+  --duration-reveal: 0.9s;
+}
