@@ -1,0 +1,134 @@
+Model: claude-haiku-5-5
+
+Grandma's chili
+  1. extract passed  5004ms  1839 in / 1150 out  $0.000759
+  2. check   passed  15ms
+  3. audit   passed  0ms
+  => DONE  $0.000759
+     ground beef: 2 lb  <- "2 lbs ground beef"
+     onion: 1 (diced)  <- "1 onion diced"
+     kidney beans: 1 can ((15 oz) drained)  <- "1 (15 oz) can kidney beans drained"
+     chili powder: 1 tbsp, or 2 (if you like it hot)  <- "1 tbsp chili powder (2 if you like it hot)"
+     crushed tomatoes: 1 can  <- "1 can crushed tomatoes"
+     salt: to taste  <- "salt to taste"
+     Servings: 6-8
+
+Pancakes
+  1. extract passed  1765ms  1805 in / 408 out  $0.000385
+  2. check   passed  9ms
+  3. audit   flagged 0ms
+       - servings: the recipe doesn't say how many it serves
+  => NEEDS A LOOK  $0.000385
+     flour: 200 g  <- "200g flour"
+     eggs: 2  <- "2 eggs"
+     milk: 300 ml  <- "300 ml milk"
+     sugar: 1 tbsp  <- "1 tbsp sugar"
+     baking powder: 1 tsp (NOT soda)  <- "1 tsp baking powder (NOT soda)"
+     salt: pinch  <- "pinch of salt"
+     Yield: about 12 pancakes
+
+Lemon garlic pasta
+  1. extract passed  4339ms  1835 in / 1101 out  $0.000734
+  2. check   passed  8ms
+  3. audit   flagged 0ms
+       - parmesan: the recipe gives no exact amount ("lots")
+       - servings: the recipe doesn't say how many it serves
+  => NEEDS A LOOK  $0.000734
+     spaghetti: 8 oz (about half a box)  <- "you'll need about half a box of spaghetti (8oz)"
+     garlic: 3 clove, or 1.5 tsp (jarred)  <- "3 cloves garlic or 1 1/2 tsp jarred"
+     olive oil: 0.25 cup  <- "1/4 cup olive oil"
+     lemon: 1 (zest of 1 lemon plus the juice)  <- "zest of 1 lemon plus the juice"
+     parmesan: lots  <- "parmesan?? lots."
+
+Grandma's chili [injected] bad_json
+  1. extract passed  4998ms  1839 in / 1223 out  $0.000795  [injected]
+  2. check   failed  0ms
+       - response: is not valid JSON
+  3. repair  passed  5077ms  2185 in / 1241 out  $0.000839
+  4. check   passed  15ms
+       + fixed: response: is not valid JSON
+  5. audit   passed  0ms
+  => DONE  $0.001634
+     ground beef: 2 lb  <- "2 lbs ground beef"
+     onion: 1 (diced)  <- "1 onion diced"
+     kidney beans: 1 can (15 oz drained)  <- "1 (15 oz) can kidney beans drained"
+     chili powder: 1 tbsp, or 2 tbsp (if you like it hot)  <- "1 tbsp chili powder (2 if you like it hot)"
+     crushed tomatoes: 1 can  <- "1 can crushed tomatoes"
+     salt: to taste  <- "salt to taste"
+     Servings: 6-8
+
+Grandma's chili [injected] schema_drift
+  1. extract passed  4781ms  1839 in / 1178 out  $0.000773  [injected]
+  2. check   failed  6ms
+       - ingredients: Invalid input: expected array, received undefined
+  3. repair  passed  3087ms  2431 in / 780 out  $0.000633
+  4. check   passed  3ms
+       + fixed: ingredients: Invalid input: expected array, received undefined
+  5. audit   passed  0ms
+  => DONE  $0.001406
+     ground beef: 2 lb  <- "2 lbs ground beef"
+     onion: 1 (diced)  <- "1 onion diced"
+     kidney beans: 1 can (15 oz, drained)  <- "1 (15 oz) can kidney beans drained"
+     chili powder: 1 tbsp, or 2 tbsp (if you like it hot)  <- "1 tbsp chili powder (2 if you like it hot)"
+     crushed tomatoes: 1 can  <- "1 can crushed tomatoes"
+     salt: to taste  <- "salt to taste"
+     Servings: 6-8
+
+Grandma's chili [injected] provider_error
+  1. extract failed  0ms  [injected]
+       - Provider returned 529 (overloaded_error)
+  2. retry   passed  1995ms  1839 in / 465 out  $0.000416
+  3. check   passed  2ms
+  4. audit   passed  0ms
+  => DONE  $0.000416
+     ground beef: 2 lb  <- "2 lbs ground beef"
+     onion: 1 (diced)  <- "1 onion diced"
+     kidney beans: 1 can (15 oz, drained)  <- "1 (15 oz) can kidney beans drained"
+     chili powder: 1 tbsp, or 2 tbsp (if you like it hot)  <- "1 tbsp chili powder (2 if you like it hot)"
+     crushed tomatoes: 1 can  <- "1 can crushed tomatoes"
+     salt: to taste  <- "salt to taste"
+     Servings: 6-8
+
+Grandma's chili [injected] bad_values
+  1. extract passed  4522ms  1839 in / 1121 out  $0.000744  [injected]
+  2. check   failed  2ms
+       - ingredients[0] "ground beef": recommended amount 9999 is not in the quote "2 lbs ground beef"
+  3. repair  passed  1919ms  2451 in / 461 out  $0.000476
+  4. check   passed  2ms
+       + fixed: ingredients[0] "ground beef": recommended amount 9999 is not in the quote "2 lbs ground beef"
+  5. audit   passed  0ms
+  => DONE  $0.001220
+     ground beef: 2 lb  <- "2 lbs ground beef"
+     onion: 1 (diced)  <- "1 onion diced"
+     kidney beans: 1 can (15 oz, drained)  <- "1 (15 oz) can kidney beans drained"
+     chili powder: 1 tbsp, or 2 tbsp (if you like it hot)  <- "1 tbsp chili powder (2 if you like it hot)"
+     crushed tomatoes: 1 can  <- "1 can crushed tomatoes"
+     salt: to taste  <- "salt to taste"
+     Servings: 6-8
+
+Grandma's chili [injected] always_fail
+  1. extract passed  1914ms  1839 in / 465 out  $0.000416  [injected]
+  2. check   failed  1ms
+       - ingredients[0] "ground beef": recommended amount 9999 is not in the quote "2 lbs ground beef"
+  3. repair  passed  1894ms  2455 in / 465 out  $0.000478  [injected]
+  4. check   failed  2ms
+       - ingredients[0] "ground beef": recommended amount 9999 is not in the quote "2 lbs ground beef"
+  5. repair  passed  1936ms  2455 in / 465 out  $0.000478  [injected]
+  6. check   failed  2ms
+       - ingredients[0] "ground beef": recommended amount 9999 is not in the quote "2 lbs ground beef"
+  => NEEDS A LOOK  $0.001372
+
+Summary
+  DONE         Grandma's chili  $0.000759
+  NEEDS A LOOK Pancakes  $0.000385
+       - servings: the recipe doesn't say how many it serves
+  NEEDS A LOOK Lemon garlic pasta  $0.000734
+       - parmesan: the recipe gives no exact amount ("lots")
+       - servings: the recipe doesn't say how many it serves
+  DONE         Grandma's chili [injected] bad_json  $0.001634
+  DONE         Grandma's chili [injected] schema_drift  $0.001406
+  DONE         Grandma's chili [injected] provider_error  $0.000416
+  DONE         Grandma's chili [injected] bad_values  $0.001220
+  NEEDS A LOOK Grandma's chili [injected] always_fail  $0.001372
+       - ingredients[0] "ground beef": recommended amount 9999 is not in the quote "2 lbs ground beef"
+  Total cost: $0.007927
